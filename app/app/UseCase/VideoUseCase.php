@@ -189,6 +189,14 @@ class VideoUseCase
         );
     }
 
+    public function position(User $user, string $path): int
+    {
+        $video = $this->videoRepository->findByPath($path);
+        abort_unless($video, 404);
+
+        return (int) ($this->videoViewRepository->findForUserAndVideo($user, $video)?->last_position ?? 0);
+    }
+
     public function updateProgress(User $user, string $path, int $time, ?float $duration = null): ?float
     {
         $path = rawurldecode($path);

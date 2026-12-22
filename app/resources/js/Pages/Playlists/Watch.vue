@@ -4,9 +4,14 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import WatchedBadge from '@/Components/WatchedBadge.vue';
 import VideoPlayer from '@/Components/VideoPlayer.vue';
 import FavoriteToggle from '@/Components/FavoriteToggle.vue';
-import { Head, Link } from '@inertiajs/vue3';
-import { ref, watch } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import { onMounted, ref, watch } from 'vue';
 const props = defineProps({ playlist: Object, currentItem: Number, hasNext: Boolean, filename: String, path: String, hash: String, lastPosition: Number, isCached: Boolean, isFavorited: Boolean });
+// Consume Play Next once so reloads and history restores resume normally.
+const startOver = new URLSearchParams(window.location.search).get('start') === '1';
+onMounted(() => {
+    if (startOver) router.replace({ url: route('playlists.watch', { playlist: props.playlist.id, item: props.currentItem }), preserveState: true });
+});
 const currentProgress = ref(undefined);
 watch(() => [props.playlist, props.currentItem, props.path, props.lastPosition], () => {
     currentProgress.value = undefined;
@@ -27,7 +32,7 @@ const updateProgress = ({ path, percent }) => {
                         <h3 class="font-bold break-all">{{ filename }}</h3>
                         <FavoriteToggle :key="path" :path="path" type="file" :is-favorited="isFavorited" />
                     </div>
-                    <VideoPlayer :key="`${currentItem}:${path}:${lastPosition}`" :path="path" :hash="hash" :last-position="lastPosition" :is-cached="isCached" @progress-saved="updateProgress" />
+                    <VideoPlayer :start-over="startOver" :key="`${currentItem}:${path}:${lastPosition}`" :path="path" :hash="hash" :last-position="lastPosition" :is-cached="isCached" @progress-saved="updateProgress" />
                     <Link v-if="hasNext" :href="route('playlists.next', { playlist: playlist.id, item: currentItem })" class="inline-block mt-4 bg-blue-700 text-white px-4 py-2 rounded">Play Next</Link>
                     <button v-else disabled class="mt-4 bg-gray-200 text-gray-600 px-4 py-2 rounded">Play Next (End of Playlist)</button>
                 </section>

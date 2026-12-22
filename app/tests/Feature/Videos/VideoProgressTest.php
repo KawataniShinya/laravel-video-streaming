@@ -15,6 +15,27 @@ class VideoProgressTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_position_reads_only_the_current_users_latest_position_without_creating_history(): void
+    {
+        $user = User::factory()->create();
+        $user->allowedPaths()->create(['path' => 'movies']);
+        $this->makeVideoFile('movies/main.mp4');
+        $video = Video::create(['path' => 'movies/main.mp4', 'hash' => md5('movies/main.mp4'), 'type' => 'file']);
+        $payload = ['path' => $video->path];
+        $url = route('videos.position');
+        $this->postJson($url, $payload)->assertUnauthorized();
+        $this->actingAs($user)->postJson($url, ['path' => 'private/main.mp4'])->assertForbidden();
+        $this->postJson($url, $payload)->assertExactJson(['position' => 0]);
+        $this->assertDatabaseCount('video_views', 0);
+        foreach ([9349, 3852] as $time) {
+            $this->postJson(route('videos.progress'), $payload + ['time' => $time])->assertOk();
+            $this->postJson($url, $payload)->assertExactJson(['position' => $time]);
+        }
+        $other = User::factory()->create();
+        $other->allowedPaths()->create(['path' => 'movies']);
+        $this->actingAs($other)->postJson($url, $payload)->assertExactJson(['position' => 0]);
+    }
+
     public function test_progress_is_saved_and_shared_across_lists_for_the_current_user(): void
     {
         $user = User::factory()->create();

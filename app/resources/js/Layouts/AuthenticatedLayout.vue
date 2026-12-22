@@ -1,11 +1,30 @@
 <script setup>
-import { ref } from 'vue';
+import { provide, ref } from 'vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import NavLink from '@/Components/NavLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
-import { Link } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
+
+const beforeLogout = ref(null);
+provide('beforeLogout', beforeLogout);
+const loggingOut = ref(false);
+const logout = async () => {
+    if (loggingOut.value) return;
+    loggingOut.value = true;
+    try {
+        const saved = await beforeLogout.value?.();
+        if (saved === false && !window.confirm('Could not save playback progress. Log out anyway?')) {
+            loggingOut.value = false;
+            return;
+        }
+        router.post(route('logout'), {}, { onFinish: () => { loggingOut.value = false; } });
+    } catch (error) {
+        loggingOut.value = false;
+        throw error;
+    }
+};
 
 const showingNavigationDropdown = ref(false);
 </script>
@@ -105,13 +124,7 @@ const showingNavigationDropdown = ref(false);
                                         >
                                             Profile
                                         </DropdownLink>
-                                        <DropdownLink
-                                            :href="route('logout')"
-                                            method="post"
-                                            as="button"
-                                        >
-                                            Log Out
-                                        </DropdownLink>
+                                        <button type="button" :disabled="loggingOut" class="block w-full px-4 py-2 text-start text-gray-700 hover:bg-gray-100" @click="logout">Log Out</button>
                                     </template>
                                 </Dropdown>
                             </div>
@@ -233,13 +246,7 @@ const showingNavigationDropdown = ref(false);
                             <ResponsiveNavLink :href="route('profile.edit')">
                                 Profile
                             </ResponsiveNavLink>
-                            <ResponsiveNavLink
-                                :href="route('logout')"
-                                method="post"
-                                as="button"
-                            >
-                                Log Out
-                            </ResponsiveNavLink>
+                            <button type="button" :disabled="loggingOut" class="block w-full px-4 py-2 text-start text-gray-700 hover:bg-gray-100" @click="logout">Log Out</button>
                         </div>
                     </div>
                 </div>

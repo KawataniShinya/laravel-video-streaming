@@ -92,6 +92,17 @@ class VideoController extends Controller
         $stream->start();
     }
 
+    public function position(Request $request)
+    {
+        $path = $request->validate(['path' => ['required', 'string']])['path'];
+        $user = $request->user();
+        abort_unless($this->accessService->canAccessPath($user, $path), 403);
+
+        return response()->json([
+            'position' => $this->videoUseCase->position($user, $path),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     public function updateProgress(Request $request)
     {
         $user = Auth::user();
