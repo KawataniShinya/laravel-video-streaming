@@ -36,6 +36,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/hls/{hash}/{file}', [VideoController::class, 'serveHls'])->where('file', '.*')->name('videos.hls');
     Route::post('/videos/cache/delete', [VideoController::class, 'deleteCache'])->name('videos.cache.delete');
     Route::post('/videos/watched/toggle', [VideoController::class, 'toggleWatchStatus'])->name('videos.watched.toggle');
+    Route::post('/videos/position', [VideoController::class, 'position'])->name('videos.position');
     Route::post('/videos/progress', [VideoController::class, 'updateProgress'])->name('videos.progress');
 
     Route::resource('playlists', \App\Http\Controllers\PlaylistController::class)->except('show');
